@@ -7,7 +7,7 @@ const updateSchema = new mongoose.Schema({
   status: { type: String, enum: STATUSES, required: true },
   message: { type: String, required: true, trim: true, maxlength: 1000 },
   author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 const incidentSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true, maxlength: 120 },
