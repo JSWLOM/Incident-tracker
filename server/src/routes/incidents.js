@@ -3,16 +3,10 @@ import Service from '../models/Service.js';
 import { Router } from 'express';
 import Incident, { STATUSES } from '../models/Incident.js';
 import { requireAuth } from '../middleware/auth.js';
+import { canTransition } from '../utils/transitions.js';
 
 const router = Router();
 router.use(requireAuth);
-
-const ALLOWED_TRANSITIONS = {
-  investigating: ['identified', 'monitoring', 'resolved'],
-  identified: ['monitoring', 'resolved'],
-  monitoring: ['identified', 'resolved'],
-  resolved: [],
-};
 
 router.post('/', async (req, res) => {
   const { title, severity, services, message } = req.body ?? {};
@@ -69,8 +63,7 @@ router.post('/:id/updates', async (req, res) => {
     return res.status(409).json({ message: 'Resolved incidents cannot be updated' });
   }
 
-  const sameStatus = incident.status === status;
-  if (!sameStatus && !ALLOWED_TRANSITIONS[incident.status].includes(status)) {
+  if (!canTransition(incident.status, status)) {
     return res.status(409).json({ message: 'Invalid status transition' });
   }
 

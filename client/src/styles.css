@@ -22,3 +22,9 @@ button { padding: 9px 16px; font: inherit; border: 0; border-radius: 4px; backgr
 button:disabled { opacity: .6; }
 .plain { background: none; }
 .error { color: #b3261e; }
+
+select { display: block; padding: 8px; font: inherit; }
+fieldset { border: 1px solid var(--line); }
+.check input { display: inline; width: auto; }
+.toast { position: sticky; top: 0; background: #fff; padding: 10px; border: 1px solid; }
+article { border-top: 1px solid var(--line); padding: 8px 0 16px; }
