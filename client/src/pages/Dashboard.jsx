@@ -16,7 +16,8 @@ export default function Dashboard() {
   const [error, setError] = useState('');
 
   const logout = useCallback(() => {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     navigate('/login');
   }, [navigate]);
 

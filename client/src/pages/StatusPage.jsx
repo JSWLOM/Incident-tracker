@@ -29,7 +29,7 @@ export default function StatusPage() {
     <>
       {error && <p className="error">{error} Showing the last loaded status.</p>}
       <section className="hero">
-        <h1>Incident Tracker</h1>
+        <h1>Incident <span className="accent">Tracker</span></h1>
         <p>Live service status and incident updates{updated && <span className="updated"> · checked {updated.toLocaleTimeString()}</span>}</p>
       </section>
       <div className={`banner ${slug(RANK[worst])}`}>
