@@ -1,3 +1,5 @@
+import Pipeline from './Pipeline.jsx';
+
 // Mirrors the server rules. The server remains the authority.
 const NEXT = {
   investigating: ['investigating', 'identified', 'monitoring', 'resolved'],
@@ -5,7 +7,7 @@ const NEXT = {
   monitoring: ['monitoring', 'identified', 'resolved'],
 };
 
-export default function IncidentCard({ incident, onUpdate }) {
+export default function IncidentCard({ incident, onUpdate, index = 0 }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const form = e.target;
@@ -13,12 +15,13 @@ export default function IncidentCard({ incident, onUpdate }) {
   }
 
   return (
-    <article>
+    <article style={{ '--i': index }}>
       <h3>{incident.title}</h3>
       <p>
-        {incident.severity} severity, {incident.status}.{' '}
-        Affects {incident.services.map((s) => s.name).join(', ')}.
+        <span className={`sev ${incident.severity}`}>{incident.severity}</span>{' '}
+        Affects {incident.services.map((s) => s.name).join(', ')}
       </p>
+      <Pipeline status={incident.status} />
       <ol className="timeline">
         {[...incident.updates].reverse().map((u) => (
           <li key={u._id}>

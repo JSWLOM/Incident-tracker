@@ -4,6 +4,8 @@ import { api } from '../api.js';
 import NewIncidentForm from '../components/NewIncidentForm.jsx';
 import IncidentCard from '../components/IncidentCard.jsx';
 
+const FILTERS = ['', 'investigating', 'identified', 'monitoring', 'resolved'];
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const token = localStorage.getItem('token');
@@ -60,60 +62,73 @@ export default function Dashboard() {
     if (await run('/services', { method: 'POST', body })) form.reset();
   }
 
-  const average = data?.stats.averageResolutionMinutes;
+  const stats = data?.stats;
+  const average = stats?.averageResolutionMinutes;
 
   return (
     <>
-      <h1>Dashboard</h1>
-      <p>Signed in as {user.name} ({user.role}). <button className="plain" onClick={logout}>Log out</button></p>
+      <div className="hero">
+        <h1>Dashboard</h1>
+        <p>Signed in as {user.name} ({user.role}). <button className="plain" onClick={logout}>Log out</button></p>
+      </div>
       {error && <p className="error toast" role="alert">{error}</p>}
       {!data ? <p>Loading…</p> : (
         <>
-          <p>
-            <strong>{data.stats.openCount}</strong> open
-            ({data.stats.openBySeverity.critical} critical, {data.stats.openBySeverity.major} major,{' '}
-            {data.stats.openBySeverity.minor} minor). Average time to resolve:{' '}
-            <strong>{average == null ? 'no data yet' : `${average.toFixed(1)} min`}</strong>
-          </p>
+          <div className="stats">
+            <div className="stat" style={{ '--i': 0 }}><b>{stats.openCount}</b><span>open incidents</span></div>
+            <div className="stat critical" style={{ '--i': 1 }}><b>{stats.openBySeverity.critical}</b><span>critical</span></div>
+            <div className="stat major" style={{ '--i': 2 }}><b>{stats.openBySeverity.major}</b><span>major</span></div>
+            <div className="stat minor" style={{ '--i': 3 }}><b>{stats.openBySeverity.minor}</b><span>minor</span></div>
+            <div className="stat" style={{ '--i': 4 }}><b>{average == null ? '–' : average.toFixed(1)}</b><span>avg minutes to resolve</span></div>
+          </div>
 
-          <h2>Services</h2>
-          <ul className="list">
-            {data.services.map((s) => (
-              <li key={s._id} className="row">
-                <span>{s.name}</span>
+          <div className="dash">
+            <aside>
+              <section className="panel">
+                <h2>Services</h2>
+                {data.services.length === 0 && <p className="empty">No services yet.</p>}
+                <ul className="list">
+                  {data.services.map((s) => (
+                    <li key={s._id} className="row">
+                      <span>{s.name}</span>
+                      {isAdmin && (
+                        <button className="plain" onClick={() => run(`/services/${s._id}`, { method: 'DELETE' })}>Delete</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
                 {isAdmin && (
-                  <button className="plain" onClick={() => run(`/services/${s._id}`, { method: 'DELETE' })}>
-                    Delete
-                  </button>
+                  <form onSubmit={addService}>
+                    <label>New service<input name="name" required maxLength={60} placeholder="e.g. Search API" /></label>
+                    <button>Add service</button>
+                  </form>
                 )}
-              </li>
-            ))}
-          </ul>
-          {isAdmin && (
-            <form onSubmit={addService}>
-              <label>Service name<input name="name" required maxLength={60} /></label>
-              <button>Add service</button>
-            </form>
-          )}
+              </section>
+              <section className="panel">
+                <h2>Open an incident</h2>
+                <NewIncidentForm services={data.services} onCreate={(body) => run('/incidents', { method: 'POST', body })} />
+              </section>
+            </aside>
 
-          <h2>Open an incident</h2>
-          <NewIncidentForm services={data.services} onCreate={(body) => run('/incidents', { method: 'POST', body })} />
-
-          <h2>Incidents</h2>
-          <label>Show
-            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="">all</option>
-              <option>investigating</option>
-              <option>identified</option>
-              <option>monitoring</option>
-              <option>resolved</option>
-            </select>
-          </label>
-          {data.incidents.length === 0 && <p>No incidents match.</p>}
-          {data.incidents.map((incident) => (
-            <IncidentCard key={incident._id} incident={incident}
-              onUpdate={(id, body) => run(`/incidents/${id}/updates`, { method: 'POST', body })} />
-          ))}
+            <section>
+              <h2>Incidents <span className="updated">({data.incidents.length})</span></h2>
+              <div className="tabs" role="tablist">
+                {FILTERS.map((f) => (
+                  <button key={f} role="tab" aria-selected={filter === f}
+                    className={`tab ${filter === f ? 'on' : ''}`} onClick={() => setFilter(f)}>
+                    {f || 'all'}
+                  </button>
+                ))}
+              </div>
+              {data.incidents.length === 0 && <p className="empty">No incidents match this filter.</p>}
+              <div className="incidents">
+                {data.incidents.map((incident, i) => (
+                  <IncidentCard key={incident._id} incident={incident} index={i}
+                    onUpdate={(id, body) => run(`/incidents/${id}/updates`, { method: 'POST', body })} />
+                ))}
+              </div>
+            </section>
+          </div>
         </>
       )}
     </>
